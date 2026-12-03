@@ -1,5 +1,35 @@
 # Book Lab
 
+## How Book Lab writes an audiobook
+
+### 1. Plan the book
+
+OpenAI generates the book concept, then uses it to outline chapters and sections. Each section gets a synopsis and a share of the script’s word budget.
+
+```mermaid
+flowchart LR
+    prompt["Topic prompt"] --> concept["Book concept<br/>Title, description, and tone"]
+    prompt --> outline["Chapter and section outline"]
+    concept --> outline
+    duration["Target duration"] --> outline
+    outline --> plan["Section plan<br/>Synopsis and share of word budget"]
+```
+
+### 2. Write the script
+
+OpenAI writes one section at a time in outline order. Each section’s word target is its share of the total script length, budgeted at about 150 words per minute.
+
+```mermaid
+flowchart TD
+    book["Book concept and outline"] --> write["Write one section"]
+    section["Current chapter brief, section synopsis, and word target"] --> write
+    write --> paragraphs["Add paragraphs to the draft"]
+    paragraphs --> remaining{"More sections?"}
+    remaining -->|Yes| context["Advance to the next section<br/>Carry forward earlier synopses and the previous section’s ending"]
+    context --> section
+    remaining -->|No| script["Assemble the narration script"]
+```
+
 ## Installation
 
 Install the frontend and backend dependencies:
@@ -30,9 +60,3 @@ Go to http://localhost:5173
 Add your Openai and ElevenLabs api keys in the settings
 
 Enjoy! :)
-
-## Narration previews
-
-Book Lab serves the bundled MP3s from `frontend/public/audio/narration/`. To refresh the catalog and generate missing previews, run `python -m scripts.generate_voice_samples` from `Backend/` with the provider keys saved in Settings or available in the environment. The script reuses existing MP3s and uses API credits for new ones.
-
-The ElevenLabs previews were generated with [elevenlabs.io](https://elevenlabs.io/) on the free tier for non-commercial use.
