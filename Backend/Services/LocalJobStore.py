@@ -17,7 +17,7 @@ def _read_jobs():
         return {}
 
 
-def _write_atomically(path: Path, content: bytes):
+def write_atomically(path: Path, content: bytes):
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, name = mkstemp(dir=path.parent)
     temporary_path = Path(name)
@@ -30,7 +30,7 @@ def _write_atomically(path: Path, content: bytes):
 
 
 def _write_jobs(jobs: dict):
-    _write_atomically(JOBS_FILE, json.dumps(jobs, ensure_ascii=False, indent=2).encode("utf-8"))
+    write_atomically(JOBS_FILE, json.dumps(jobs, ensure_ascii=False, indent=2).encode("utf-8"))
 
 
 def get_job(job_id: str):
@@ -60,4 +60,4 @@ def audio_path(job_id: str) -> Path:
 
 
 def save_audio(job_id: str, audio: bytes):
-    _write_atomically(audio_path(job_id), audio)
+    write_atomically(audio_path(job_id), audio)

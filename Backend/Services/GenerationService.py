@@ -1,4 +1,4 @@
-from Utils.Networking.ModelClient import ModelClient
+from Utils.Networking.ModelClient import ModelClient, object_schema
 
 
 CLASSIFICATION_SYSTEM_PROMPT = """
@@ -35,12 +35,19 @@ CLASSIFICATION_SYSTEM_PROMPT = """
             }
         """
 
+CLASSIFICATION_SCHEMA = object_schema(
+    classification={"type": "string", "enum": ["fiction", "non-fiction", "irrelevant"]},
+    is_appropriate={"type": "boolean"},
+    contains_private_personal_information={"type": "boolean"},
+)
+
 
 async def validate_prompt(prompt: str, client: ModelClient) -> tuple[str | None, int, int]:
     result, input_tokens, output_tokens = await client.request(
         system=CLASSIFICATION_SYSTEM_PROMPT,
         prompt=prompt,
-        temperature=0.5,
+        name="prompt_classification",
+        schema=CLASSIFICATION_SCHEMA,
     )
 
     classification = result.get("classification")

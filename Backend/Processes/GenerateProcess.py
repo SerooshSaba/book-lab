@@ -4,12 +4,15 @@ import httpx
 
 from Services.BookService import normalize_section_percentages
 from Services.ContentGeneration.ConceptService import generate_concept
+from Services.ContentGeneration.NarrationService import NarrationError, NarrationService
+from Services.ContentGeneration.OpenAINarration import OpenAINarrator
 from Services.ContentGeneration.OutlineService import get_outline, write_outline
 from Services.ContentGeneration.SectionService import write_section
-from Services.ContentGeneration.SpeechService import build_script, create_narration
+from Services.ContentGeneration.SpeechService import ElevenLabsNarrator, build_script
+from Services.CredentialStore import Provider, get_api_key
 from Services.GenerationService import validate_prompt
 from Services.LocalJobStore import save_audio, update_job
-from Utils.Networking.ModelClient import DeepSeek
+from Utils.Networking.ModelClient import ModelClient, OpenAIContentError
 from Utils.Tracking.TokenTracker import UsageTracker
 
 
@@ -18,12 +21,16 @@ WORDS_PER_MINUTE = 150
 logger = logging.getLogger(__name__)
 
 
-async def generate_background_job(job_id: str, prompt: str):
+async def generate_background_job(
+    job_id: str, prompt: str, provider: Provider = Provider.ELEVENLABS,
+    openai_key: str | None = None, elevenlabs_key: str | None = None,
+):
     stage = "validating"
     try:
         update_job(job_id, status="running", stage=stage)
         async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=10.0)) as client:
-            model = DeepSeek(client, model="deepseek-v4-flash")
+            openai_key = openai_key or get_api_key(Provider.OPENAI)
+            model = ModelClient(client, openai_key)
             error, input_tokens, output_tokens = await validate_prompt(prompt, model)
             if error:
                 update_job(job_id, status="failed", error=error)
@@ -59,7 +66,13 @@ async def generate_background_job(job_id: str, prompt: str):
 
             stage = "narrating"
             update_job(job_id, stage=stage)
-            audio = await create_narration(build_script(metadata["title"], book), client)
+            script = build_script(metadata["title"], book)
+            narrator: NarrationService
+            if provider == Provider.OPENAI:
+                narrator = OpenAINarrator(openai_key, job_id=job_id)
+            else:
+                narrator = ElevenLabsNarrator(client, elevenlabs_key)
+            audio = await narrator.synthesize(script)
 
         stage = "saving"
         save_audio(job_id, audio)
@@ -69,6 +82,8 @@ async def generate_background_job(job_id: str, prompt: str):
             stage="completed",
             audio_url=f"/generate/audio/{job_id}",
         )
+    except (OpenAIContentError, NarrationError) as error:
+        update_job(job_id, status="failed", stage=stage, error=str(error))
     except Exception as error:
         logger.error("Generation %s failed at %s (%s)", job_id, stage, type(error).__name__)
         update_job(job_id, status="failed", stage=stage, error=f"Generation failed during {stage}.")

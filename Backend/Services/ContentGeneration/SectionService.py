@@ -1,5 +1,8 @@
-from Utils.Networking.ModelClient import ModelClient
+from Utils.Networking.ModelClient import ModelClient, object_schema
 from Utils.Tracking.TokenTracker import UsageTracker
+
+
+PARAGRAPHS_SCHEMA = object_schema(paragraphs={"type": "array", "minItems": 1, "items": {"type": "string"}})
 
 def build_section_writer_prompt(
         metadata: dict,
@@ -91,7 +94,8 @@ async def write_section(
     response, input_tokens, output_tokens = await client.request(
         system=system,
         prompt=user,
-        temperature=1.0
+        name="section_paragraphs",
+        schema=PARAGRAPHS_SCHEMA,
     )
 
     tracker.add(input_tokens, output_tokens)

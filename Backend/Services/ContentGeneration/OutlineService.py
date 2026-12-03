@@ -1,5 +1,18 @@
-from Utils.Networking.ModelClient import ModelClient
+from Utils.Networking.ModelClient import ModelClient, object_schema
 from Utils.Tracking.TokenTracker import UsageTracker
+
+
+SECTION_SCHEMA = object_schema(
+    section_title={"type": "string"},
+    synopsis={"type": "string"},
+    percentage={"type": "number", "minimum": 0, "maximum": 1},
+)
+CHAPTER_SCHEMA = object_schema(
+    chapter_title={"type": "string"},
+    chapter_brief={"type": "string"},
+    sections={"type": "array", "minItems": 1, "items": SECTION_SCHEMA},
+)
+OUTLINE_SCHEMA = object_schema(chapters={"type": "array", "minItems": 1, "items": CHAPTER_SCHEMA})
 
 
 async def write_outline(user_prompt: str, metadata: dict, minutes: int, tracker: UsageTracker, client: ModelClient):
@@ -8,7 +21,7 @@ async def write_outline(user_prompt: str, metadata: dict, minutes: int, tracker:
         raise ValueError("Not all arguments provided in write_outline")
 
     system, user = build_outline_prompts(user_prompt, metadata, minutes)
-    book, input_tokens, output_tokens = await client.request(system=system, prompt=user, temperature=1.0)
+    book, input_tokens, output_tokens = await client.request(system=system, prompt=user, name="book_outline", schema=OUTLINE_SCHEMA)
     tracker.add(input_tokens, output_tokens)
     return book['chapters']
 
