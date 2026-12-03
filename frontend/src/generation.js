@@ -1,6 +1,6 @@
 import { stages } from './prototype.js';
 
-export const targetMinutes = 3;
+export const targetMinuteOptions = [5, 10, 15, 20, 30, 40, 60];
 
 const serverStages = {
   queued: 'Waiting to start',
@@ -17,17 +17,28 @@ export function stageLabel(job) {
   return (job.remote ? serverStages[job.stage] : stages[job.stage]) ?? 'Creating your audiobook';
 }
 
-export async function getWritingModels(signal) {
-  const response = await fetch('/generate/models', { signal, cache: 'no-store' });
-  if (!response.ok) throw new Error('Writing models are unavailable.');
+async function getCatalog(path, signal, message) {
+  const response = await fetch(path, { signal, cache: 'no-store' });
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new Error(typeof error?.detail === 'string' ? error.detail : message);
+  }
   return response.json();
 }
 
-export async function startGeneration(prompt, provider, writingModel) {
+export function getWritingModels(signal) {
+  return getCatalog('/generate/models', signal, 'Couldn’t load writing models.');
+}
+
+export function getNarrationVoices(signal) {
+  return getCatalog('/generate/voices', signal, 'Couldn’t load narration voices.');
+}
+
+export async function startGeneration(prompt, provider, writingModel, minutes, voiceId) {
   const response = await fetch('/generate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt, provider, writing_model: writingModel || undefined }),
+    body: JSON.stringify({ prompt, provider, writing_model: writingModel || undefined, minutes, voice_id: voiceId || undefined }),
   });
   const body = await response.json().catch(() => null);
   if (!response.ok || !body?.job_id) {
@@ -43,6 +54,7 @@ export async function getJobUpdate(id, signal) {
   const job = await response.json();
   const update = { stage: job.stage };
   if (job.writing_model) update.writingModel = job.writing_model;
+  if (job.voice_id) update.voiceId = job.voice_id;
   if (job.metadata?.title) update.title = job.metadata.title;
   if (job.status === 'completed' && job.audio_url) {
     return { ...update, status: 'ready', audioUrl: job.audio_url };

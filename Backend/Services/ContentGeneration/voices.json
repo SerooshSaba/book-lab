@@ -1,0 +1,167 @@
+{
+  "openai": {
+    "default": "marin",
+    "voices": [
+      {
+        "id": "alloy",
+        "name": "Alloy",
+        "preview_url": "/audio/narration/openai/alloy.mp3"
+      },
+      {
+        "id": "ash",
+        "name": "Ash",
+        "preview_url": "/audio/narration/openai/ash.mp3"
+      },
+      {
+        "id": "ballad",
+        "name": "Ballad",
+        "preview_url": "/audio/narration/openai/ballad.mp3"
+      },
+      {
+        "id": "cedar",
+        "name": "Cedar",
+        "preview_url": "/audio/narration/openai/cedar.mp3"
+      },
+      {
+        "id": "coral",
+        "name": "Coral",
+        "preview_url": "/audio/narration/openai/coral.mp3"
+      },
+      {
+        "id": "echo",
+        "name": "Echo",
+        "preview_url": "/audio/narration/openai/echo.mp3"
+      },
+      {
+        "id": "marin",
+        "name": "Marin",
+        "preview_url": "/audio/narration/openai/marin.mp3"
+      },
+      {
+        "id": "sage",
+        "name": "Sage",
+        "preview_url": "/audio/narration/openai/sage.mp3"
+      },
+      {
+        "id": "shimmer",
+        "name": "Shimmer",
+        "preview_url": "/audio/narration/openai/shimmer.mp3"
+      },
+      {
+        "id": "verse",
+        "name": "Verse",
+        "preview_url": "/audio/narration/openai/verse.mp3"
+      }
+    ]
+  },
+  "elevenlabs": {
+    "default": "JBFqnCBsd6RMkjVDRZzb",
+    "voices": [
+      {
+        "id": "pNInz6obpgDQGcFmaJgB",
+        "name": "Adam - Dominant, Firm",
+        "preview_url": "/audio/narration/elevenlabs/pNInz6obpgDQGcFmaJgB.mp3"
+      },
+      {
+        "id": "Xb7hH8MSUJpSbSDYk0k2",
+        "name": "Alice - Clear, Engaging Educator",
+        "preview_url": "/audio/narration/elevenlabs/Xb7hH8MSUJpSbSDYk0k2.mp3"
+      },
+      {
+        "id": "hpp4J3VqNfWAUOO0d1Us",
+        "name": "Bella - Professional, Bright, Warm",
+        "preview_url": "/audio/narration/elevenlabs/hpp4J3VqNfWAUOO0d1Us.mp3"
+      },
+      {
+        "id": "pqHfZKP75CvOlQylNhV4",
+        "name": "Bill - Wise, Mature, Balanced",
+        "preview_url": "/audio/narration/elevenlabs/pqHfZKP75CvOlQylNhV4.mp3"
+      },
+      {
+        "id": "nPczCjzI2devNBz1zQrb",
+        "name": "Brian - Deep, Resonant and Comforting",
+        "preview_url": "/audio/narration/elevenlabs/nPczCjzI2devNBz1zQrb.mp3"
+      },
+      {
+        "id": "N2lVS1w4EtoT3dr4eOWO",
+        "name": "Callum - Husky Trickster",
+        "preview_url": "/audio/narration/elevenlabs/N2lVS1w4EtoT3dr4eOWO.mp3"
+      },
+      {
+        "id": "IKne3meq5aSn9XLyUdCD",
+        "name": "Charlie - Deep, Confident, Energetic",
+        "preview_url": "/audio/narration/elevenlabs/IKne3meq5aSn9XLyUdCD.mp3"
+      },
+      {
+        "id": "iP95p4xoKVk53GoZ742B",
+        "name": "Chris - Charming, Down-to-Earth",
+        "preview_url": "/audio/narration/elevenlabs/iP95p4xoKVk53GoZ742B.mp3"
+      },
+      {
+        "id": "onwK4e9ZLuTAKqWW03F9",
+        "name": "Daniel - Steady Broadcaster",
+        "preview_url": "/audio/narration/elevenlabs/onwK4e9ZLuTAKqWW03F9.mp3"
+      },
+      {
+        "id": "cjVigY5qzO86Huf0OWal",
+        "name": "Eric - Smooth, Trustworthy",
+        "preview_url": "/audio/narration/elevenlabs/cjVigY5qzO86Huf0OWal.mp3"
+      },
+      {
+        "id": "JBFqnCBsd6RMkjVDRZzb",
+        "name": "George - Warm, Captivating Storyteller",
+        "preview_url": "/audio/narration/elevenlabs/JBFqnCBsd6RMkjVDRZzb.mp3"
+      },
+      {
+        "id": "SOYHLrjzK2X1ezoPC6cr",
+        "name": "Harry - Fierce Warrior",
+        "preview_url": "/audio/narration/elevenlabs/SOYHLrjzK2X1ezoPC6cr.mp3"
+      },
+      {
+        "id": "cgSgspJ2msm6clMCkdW9",
+        "name": "Jessica - Playful, Bright, Warm",
+        "preview_url": "/audio/narration/elevenlabs/cgSgspJ2msm6clMCkdW9.mp3"
+      },
+      {
+        "id": "FGY2WhTYpPnrIDTdsKH5",
+        "name": "Laura - Enthusiast, Quirky Attitude",
+        "preview_url": "/audio/narration/elevenlabs/FGY2WhTYpPnrIDTdsKH5.mp3"
+      },
+      {
+        "id": "TX3LPaxmHKxFdv7VOQHJ",
+        "name": "Liam - Energetic, Social Media Creator",
+        "preview_url": "/audio/narration/elevenlabs/TX3LPaxmHKxFdv7VOQHJ.mp3"
+      },
+      {
+        "id": "pFZP5JQG7iQjIQuC4Bku",
+        "name": "Lily - Velvety Actress",
+        "preview_url": "/audio/narration/elevenlabs/pFZP5JQG7iQjIQuC4Bku.mp3"
+      },
+      {
+        "id": "XrExE9yKIg1WjnnlVkGX",
+        "name": "Matilda - Knowledgable, Professional",
+        "preview_url": "/audio/narration/elevenlabs/XrExE9yKIg1WjnnlVkGX.mp3"
+      },
+      {
+        "id": "SAz9YHcvj6GT2YYXdXww",
+        "name": "River - Relaxed, Neutral, Informative",
+        "preview_url": "/audio/narration/elevenlabs/SAz9YHcvj6GT2YYXdXww.mp3"
+      },
+      {
+        "id": "CwhRBWXzGAHq8TQ4Fs17",
+        "name": "Roger - Laid-Back, Casual, Resonant",
+        "preview_url": "/audio/narration/elevenlabs/CwhRBWXzGAHq8TQ4Fs17.mp3"
+      },
+      {
+        "id": "EXAVITQu4vr4xnSDxMaL",
+        "name": "Sarah - Mature, Reassuring, Confident",
+        "preview_url": "/audio/narration/elevenlabs/EXAVITQu4vr4xnSDxMaL.mp3"
+      },
+      {
+        "id": "bIHbv24MWmeRgasZH58o",
+        "name": "Will - Relaxed Optimist",
+        "preview_url": "/audio/narration/elevenlabs/bIHbv24MWmeRgasZH58o.mp3"
+      }
+    ]
+  }
+}

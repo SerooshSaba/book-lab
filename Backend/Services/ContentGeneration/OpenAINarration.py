@@ -16,6 +16,7 @@ from Services.ContentGeneration.NarrationService import NarrationError
 
 
 MODEL = "gpt-realtime-2.1-mini"
+DEFAULT_VOICE = "marin"
 SAMPLE_RATE = 24_000
 logger = logging.getLogger(__name__)
 
@@ -34,7 +35,7 @@ def _narration_tls_context() -> ssl.SSLContext:
     return ssl.create_default_context(cafile=certifi.where())
 
 
-async def _request_pcm(script: str, api_key: str) -> bytes:
+async def _request_pcm(script: str, api_key: str, voice_id: str) -> bytes:
     async with connect(
         f"wss://api.openai.com/v1/realtime?model={MODEL}",
         additional_headers={"Authorization": f"Bearer {api_key}"},
@@ -57,7 +58,7 @@ async def _request_pcm(script: str, api_key: str) -> bytes:
                 }],
                 "audio": {"output": {
                     "format": {"type": "audio/pcm", "rate": SAMPLE_RATE},
-                    "voice": "marin",
+                    "voice": voice_id,
                 }},
             },
         }))
@@ -85,11 +86,11 @@ def _encode_mp3(pcm: bytes) -> bytes:
 
 
 async def create_openai_narration(
-    script: str, api_key: str, *, job_id: str | None = None,
+    script: str, api_key: str, *, voice_id: str = DEFAULT_VOICE, job_id: str | None = None,
 ) -> bytes:
     started_at = monotonic()
     try:
-        pcm = await asyncio.wait_for(_request_pcm(script, api_key), timeout=300)
+        pcm = await asyncio.wait_for(_request_pcm(script, api_key, voice_id), timeout=300)
     except InvalidStatus as error:
         status = error.response.status_code
         if status in (401, 403):
@@ -113,9 +114,10 @@ async def create_openai_narration(
 
 
 class OpenAINarrator:
-    def __init__(self, api_key: str, *, job_id: str):
+    def __init__(self, api_key: str, *, job_id: str, voice_id: str | None = None):
         self._api_key = api_key
         self._job_id = job_id
+        self._voice_id = voice_id or DEFAULT_VOICE
 
     async def synthesize(self, script: str) -> bytes:
-        return await create_openai_narration(script, self._api_key, job_id=self._job_id)
+        return await create_openai_narration(script, self._api_key, voice_id=self._voice_id, job_id=self._job_id)

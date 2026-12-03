@@ -1,10 +1,10 @@
 # Book Lab backend
 
-Book Lab is a Python FastAPI service that turns a topic prompt into a nonfiction audiobook. It targets about three minutes of audio using a 450-word script budget.
+Book Lab is a Python FastAPI service that turns a topic prompt into a nonfiction audiobook. Users can select a target duration of 5, 10, 15, 20, 30, 40, or 60 minutes; scripts are budgeted at about 150 words per minute.
 
 ## API
 
-- `POST /generate` accepts a `prompt` and an optional `provider` (`openai` or `elevenlabs`, defaulting to `elevenlabs`). It returns HTTP 202 with a `job_id`. Generation runs in a FastAPI background task.
+- `POST /generate` accepts a `prompt`, optional `provider` (`openai` or `elevenlabs`, defaulting to `elevenlabs`), and optional `minutes` (5, 10, 15, 20, 30, 40, or 60; default 5). It returns HTTP 202 with a `job_id`. Generation runs in a FastAPI background task.
 - `GET /generate/task?job_id=<uuid>` returns job status and stage, plus metadata when available, an error on failure, or an audio URL on completion.
 - `GET /generate/audio/<uuid>` serves the completed MP3.
 

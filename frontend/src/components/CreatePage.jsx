@@ -1,13 +1,18 @@
 import React from 'react';
-import { stageLabel, targetMinutes } from '../generation.js';
+import { stageLabel } from '../generation.js';
 import { Icon } from './Icon.jsx';
+import { NarrationModal } from './NarrationModal.jsx';
+import { TargetLengthModal, WritingModelModal } from './PickerModals.jsx';
 import { ideas, providers, stages } from '../prototype.js';
 
 export function CreatePage({
-  prompt, setPrompt, provider, onProviderChange, writingModel, writingModels, modelsLoading,
-  onWritingModelChange, job, submitting, error, onCreate, onReset, onRetry, onPlay,
+  prompt, setPrompt, provider, voiceId, onVoiceChange, voiceCatalog, voiceError, voicesLoading, onReloadVoices,
+  writingModel, modelCatalog, modelError, modelsLoading, onReloadModels,
+  onWritingModelChange, minutes, onMinutesChange, job, submitting, error, onCreate, onReset, onRetry, onPlay,
 }) {
   const promptField = React.useRef(null);
+  const [modal, setModal] = React.useState(null);
+  const selectedVoice = voiceCatalog?.[provider].voices.find((voice) => voice.id === voiceId);
 
   function submit(event) {
     event.preventDefault();
@@ -17,6 +22,10 @@ export function CreatePage({
   function chooseIdea(idea) {
     setPrompt(idea.prompt);
     promptField.current?.focus();
+  }
+
+  function closeModal() {
+    setModal(null);
   }
 
   return (
@@ -49,37 +58,9 @@ export function CreatePage({
             </div>
             <div className="composer-tools">
               <div className="composer-options">
-                <div className="target-duration">
-                  <span>Target length</span>
-                  <strong>About {targetMinutes} min</strong>
-                </div>
-                <div className="provider-setting">
-                  <label htmlFor="writing-model">Writing model</label>
-                  <div className="select-control">
-                    <Icon name="sparkle" size={17} />
-                    <select
-                      id="writing-model"
-                      value={writingModel}
-                      disabled={submitting || !writingModels}
-                      onChange={(event) => onWritingModelChange(event.target.value)}
-                    >
-                      {writingModels
-                        ? writingModels.map((model) => <option key={model} value={model}>{model}</option>)
-                        : <option value="">{modelsLoading ? 'Loading models…' : 'Backend default'}</option>}
-                    </select>
-                    <Icon name="chevron" size={15} />
-                  </div>
-                </div>
-                <div className="provider-setting">
-                  <label htmlFor="narration">Narration</label>
-                  <div className="select-control">
-                    <Icon name="headphones" size={17} />
-                    <select id="narration" value={provider} disabled={submitting} onChange={(event) => onProviderChange(event.target.value)}>
-                      {Object.entries(providers).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-                    </select>
-                    <Icon name="chevron" size={15} />
-                  </div>
-                </div>
+                <PickerButton id="target-minutes" label="Target length" icon="clock" value={`${minutes} minutes`} disabled={submitting} onOpen={setModal} />
+                <PickerButton id="writing-model" label="Writing model" icon="sparkle" value={writingModel || (modelsLoading ? 'Loading models…' : 'Choose a model')} disabled={submitting} onOpen={setModal} />
+                <PickerButton id="narration" label="Narration" icon="headphones" value={selectedVoice ? `${providers[provider]} · ${selectedVoice.name.split(' - ', 1)[0]}` : providers[provider]} disabled={submitting} onOpen={setModal} />
               </div>
               <button className="button button-primary create-button" type="submit" disabled={submitting || modelsLoading || !prompt.trim()}>
                 <Icon name="sparkle" size={19} />
@@ -88,6 +69,15 @@ export function CreatePage({
             </div>
           </form>
           {error && <p className="create-error" role="alert">{error}</p>}
+          {modal?.id === 'target-minutes' && (
+            <TargetLengthModal trigger={modal.trigger} onClose={closeModal} minutes={minutes} onSelect={(value) => { onMinutesChange(value); closeModal(); }} />
+          )}
+          {modal?.id === 'writing-model' && (
+            <WritingModelModal trigger={modal.trigger} onClose={closeModal} model={writingModel} catalog={modelCatalog} loading={modelsLoading} error={modelError} onRetry={onReloadModels} onSelect={(value) => { onWritingModelChange(value); closeModal(); }} />
+          )}
+          {modal?.id === 'narration' && (
+            <NarrationModal trigger={modal.trigger} onClose={closeModal} catalog={voiceCatalog} loading={voicesLoading} error={voiceError} onRetry={onReloadVoices} provider={provider} voiceId={voiceId} onSelect={(value, voice) => { onVoiceChange(value, voice); closeModal(); }} />
+          )}
 
           <section className="idea-list" aria-label="Example prompts">
             <span>Try an idea</span>
@@ -100,6 +90,19 @@ export function CreatePage({
         </>
       )}
     </>
+  );
+}
+
+function PickerButton({ id, label, icon, value, disabled, onOpen }) {
+  return (
+    <div className="composer-picker">
+      <span id={`${id}-label`}>{label}</span>
+      <button className="picker-trigger" id={id} type="button" aria-haspopup="dialog" aria-labelledby={`${id}-label ${id}-value`} disabled={disabled} onClick={(event) => onOpen({ id, trigger: event.currentTarget })}>
+        <Icon name={icon} size={17} />
+        <span id={`${id}-value`}>{value}</span>
+        <Icon name="chevron" size={15} />
+      </button>
+    </div>
   );
 }
 

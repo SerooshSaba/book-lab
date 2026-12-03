@@ -1,15 +1,59 @@
 import asyncio
 import json
 import random
-
 import httpx
 
-DEFAULT_WRITING_MODEL = "gpt-5.4-mini"
-WRITING_MODELS = (DEFAULT_WRITING_MODEL, "gpt-6-luna", "gpt-6.2-sol")
+DEFAULT_WRITING_MODEL = "gpt-6.2-sol"
+# General-purpose OpenAI model aliases with Responses API Structured Outputs.
+# The key's model listing determines which of these are currently selectable.
+WRITING_MODELS = (
+    "gpt-6.2-astra",
+    "gpt-6.2-sol",
+    "gpt-6.1-terra",
+    "gpt-6-luna",
+    "gpt-6.1-sol",
+    "gpt-6-astra",
+    "gpt-6-sol",
+    "gpt-6",
+    "gpt-5.6-sol",
+    "gpt-5.6-terra",
+    "gpt-5.6-luna",
+    "gpt-5.5",
+    "gpt-5.5-pro",
+    "gpt-5.4",
+    "gpt-5.4-mini",
+    "gpt-5.4-nano",
+    "gpt-5.2",
+    "gpt-5.1",
+    "gpt-5",
+    "gpt-5-mini",
+    "gpt-5-nano",
+    "gpt-4.1",
+    "gpt-4.1-mini",
+    "gpt-4.1-nano",
+    "gpt-4o",
+    "gpt-4o-mini",
+)
 
 
 class OpenAIContentError(Exception):
     pass
+
+
+class OpenAIModelUnavailableError(OpenAIContentError):
+    pass
+
+
+async def list_writing_models(api_key: str) -> list[str]:
+    async with httpx.AsyncClient(timeout=8) as client:
+        response = await client.get(
+            "https://api.openai.com/v1/models", headers={"Authorization": f"Bearer {api_key}"},
+        )
+        if response.status_code in (401, 403):
+            raise OpenAIContentError("OpenAI couldn’t list models. Check your API key in Settings.")
+        response.raise_for_status()
+        available = {model["id"] for model in response.json()["data"]}
+    return [model for model in WRITING_MODELS if model in available]
 
 
 def object_schema(**properties) -> dict:
@@ -45,6 +89,8 @@ class ModelClient:
                 )
                 if response.status_code in (401, 403):
                     raise OpenAIContentError("OpenAI could not authorize script generation. Check the saved OpenAI key and its permissions.")
+                if response.status_code == 404:
+                    raise OpenAIModelUnavailableError("OpenAI couldn’t find the requested writing model. Choose another model.")
                 if response.status_code == 429:
                     raise OpenAIContentError("OpenAI reached a usage limit. Check your OpenAI API quota or try again later.")
                 response.raise_for_status()

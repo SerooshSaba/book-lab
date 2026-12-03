@@ -63,7 +63,7 @@ export function advanceJobs(jobs) {
   return updated ? next : jobs;
 }
 
-export function makeJob(prompt, minutes, provider, jobId, writingModel) {
+export function makeJob(prompt, minutes, provider, jobId, writingModel, voiceId) {
   const idea = ideas.find((item) => item.prompt === prompt);
   const topic = prompt.replace(/\s+/g, ' ').replace(/[.!?]+$/, '');
   const shortened = topic.length > 80 ? `${topic.slice(0, 77).trimEnd()}…` : topic;
@@ -74,6 +74,7 @@ export function makeJob(prompt, minutes, provider, jobId, writingModel) {
     minutes,
     provider,
     writingModel,
+    voiceId,
     createdAt: Date.now(),
     status: 'generating',
     remote: true,

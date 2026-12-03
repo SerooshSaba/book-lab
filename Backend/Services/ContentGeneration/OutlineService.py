@@ -49,14 +49,8 @@ def build_outline_prompts(user_prompt: str, metadata: dict, minutes: int) -> tup
     tone             = metadata['tone']
     style_guidelines = metadata['style_guidelines']
 
-    outline_size_guides = {
-        3: "Create 1 chapter with 2 sections.",
-        10: "Create 2 chapters. Each chapter should have 2 sections.",
-        20: "Create 3 chapters. Each chapter should have 2-3 sections.",
-        40: "Create 4 chapters. Each chapter should have 3-4 sections."
-    }
-
-    size_guide = outline_size_guides.get(minutes, "Create 2-3 chapters. Each chapter should have 2-3 sections.")
+    chapter_count = max(2, min(8, round(minutes / 8)))
+    size_guide = f"Create about {chapter_count} chapters. Each chapter should have 2-3 sections, with more sections where needed to cover the topic at the requested length."
 
     introduction_guide = (
         "The first section introduces the topic while immediately delivering substantive content."

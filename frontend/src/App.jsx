@@ -4,7 +4,7 @@ import { CreatePage } from './components/CreatePage.jsx';
 import { Icon } from './components/Icon.jsx';
 import { BookList, LibraryPage } from './components/LibraryPage.jsx';
 import { SettingsPage } from './components/SettingsPage.jsx';
-import { deleteGeneration, getJobUpdate, getWritingModels, startGeneration, targetMinutes } from './generation.js';
+import { deleteGeneration, getJobUpdate, getNarrationVoices, getWritingModels, startGeneration, targetMinuteOptions } from './generation.js';
 import { advanceJobs, loadJobs, makeJob, providers, readPreference, savePreference } from './prototype.js';
 
 const pages = [
@@ -18,17 +18,41 @@ function currentPage() {
   return pages.find((page) => page.id === id) ?? pages[0];
 }
 
-function initialProvider() {
-  const saved = readPreference('provider', 'elevenlabs');
-  return Object.hasOwn(providers, saved) ? saved : 'elevenlabs';
+function initialNarration() {
+  const saved = readPreference('narration', { provider: readPreference('provider', 'elevenlabs') });
+  return Object.hasOwn(providers, saved.provider) ? saved : { provider: 'elevenlabs' };
+}
+
+function useCatalog(load, enabled) {
+  const [state, setState] = useState({ loading: true });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    setState({ loading: true });
+    load(controller.signal).then((data) => {
+      if (!controller.signal.aborted) setState({ data });
+    }).catch((error) => {
+      if (!controller.signal.aborted) setState({ error: error instanceof TypeError ? 'Couldn’t reach the Book Lab backend.' : error.message });
+    });
+    return () => controller.abort();
+  }, [load, enabled, attempt]);
+
+  return { ...state, reload: () => setAttempt((current) => current + 1) };
 }
 
 export function App() {
   const [page, setPage] = useState(currentPage);
-  const [provider, setProvider] = useState(initialProvider);
+  const [narration, setNarration] = useState(initialNarration);
+  const { provider } = narration;
+  const [minutes, setMinutes] = useState(() => {
+    const saved = Number(readPreference('minutes', 5));
+    return targetMinuteOptions.includes(saved) ? saved : 5;
+  });
   const [preferredModel, setPreferredModel] = useState(() => readPreference('writingModel', ''));
-  const [modelCatalog, setModelCatalog] = useState(null);
-  const [modelsLoading, setModelsLoading] = useState(true);
+  const models = useCatalog(getWritingModels, page.id === 'create');
+  const voices = useCatalog(getNarrationVoices, page.id === 'create');
   const [prompt, setPrompt] = useState('');
   const [jobs, setJobs] = useState(loadJobs);
   const [activeJobId, setActiveJobId] = useState(() => jobs.find((job) => job.status === 'generating')?.id ?? null);
@@ -46,7 +70,10 @@ export function App() {
   const activeJob = jobs.find((job) => job.id === activeJobId) ?? generatingJob;
   const isGenerating = Boolean(generatingJob);
   const recentJobs = jobs.filter((job) => job.status === 'ready').slice(0, 2);
-  const writingModel = modelCatalog?.models.includes(preferredModel) ? preferredModel : modelCatalog?.default ?? '';
+  const writingModel = models.data?.models.includes(preferredModel) ? preferredModel : models.data?.default ?? '';
+  const providerVoices = voices.data?.[provider];
+  const voiceId = providerVoices && !providerVoices.voices.some((voice) => voice.id === narration.voiceId)
+    ? undefined : narration.voiceId;
 
   useEffect(() => {
     const onHashChange = () => setPage(currentPage());
@@ -62,18 +89,10 @@ export function App() {
     main.current.focus({ preventScroll: true });
   }, [page]);
 
-  useEffect(() => savePreference('provider', provider), [provider]);
+  useEffect(() => savePreference('narration', narration), [narration]);
+  useEffect(() => savePreference('minutes', minutes), [minutes]);
   useEffect(() => savePreference('writingModel', preferredModel), [preferredModel]);
   useEffect(() => savePreference('library', jobs), [jobs]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    getWritingModels(controller.signal)
-      .then(setModelCatalog)
-      .catch(() => {})
-      .finally(() => { if (!controller.signal.aborted) setModelsLoading(false); });
-    return () => controller.abort();
-  }, []);
 
   useEffect(() => {
     if (!previewGenerating) return;
@@ -107,12 +126,12 @@ export function App() {
 
   async function createBook() {
     const topic = prompt.trim();
-    if (isGenerating || submitting || modelsLoading || !topic) return;
+    if (isGenerating || submitting || models.loading || !topic) return;
     setCreateError('');
     setSubmitting(true);
     try {
-      const jobId = await startGeneration(topic, provider, writingModel);
-      const job = makeJob(topic, targetMinutes, provider, jobId, writingModel);
+      const jobId = await startGeneration(topic, provider, writingModel, minutes, voiceId);
+      const job = makeJob(topic, minutes, provider, jobId, writingModel, voiceId);
       setJobs((current) => [job, ...current]);
       setActiveJobId(job.id);
     } catch (error) {
@@ -132,7 +151,7 @@ export function App() {
     setPrompt(job.prompt);
     setCreateError('');
     if (job.remote) {
-      setProvider(job.provider);
+      setNarration({ provider: job.provider, voiceId: job.voiceId });
       setPreferredModel(job.writingModel ?? '');
     }
     window.location.hash = '/create';
@@ -190,11 +209,20 @@ export function App() {
                 prompt={prompt}
                 setPrompt={setPrompt}
                 provider={provider}
-                onProviderChange={(value) => { setProvider(value); setCreateError(''); }}
+                voiceId={voiceId}
+                onVoiceChange={(value, voice) => { setNarration({ provider: value, voiceId: voice }); setCreateError(''); }}
+                voiceCatalog={voices.data}
+                voiceError={voices.error}
+                voicesLoading={voices.loading}
+                onReloadVoices={voices.reload}
                 writingModel={writingModel}
-                writingModels={modelCatalog?.models}
-                modelsLoading={modelsLoading}
+                modelCatalog={models.data}
+                modelError={models.error}
+                modelsLoading={models.loading}
+                onReloadModels={models.reload}
                 onWritingModelChange={(value) => { setPreferredModel(value); setCreateError(''); }}
+                minutes={minutes}
+                onMinutesChange={setMinutes}
                 job={activeJob}
                 submitting={submitting}
                 error={createError}
@@ -216,7 +244,7 @@ export function App() {
           )}
           {page.id === 'library' && <LibraryPage jobs={jobs} onPlay={play} onRetry={usePrompt} onDelete={deleteBook} deletingIds={deletingIds} deleteError={deleteError} />}
           {page.id === 'settings' && (
-            <SettingsPage provider={provider} onProviderChange={setProvider} />
+            <SettingsPage provider={provider} onProviderChange={(value) => setNarration({ provider: value })} />
           )}
         </div>
       </main>
