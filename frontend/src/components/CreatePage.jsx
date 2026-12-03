@@ -1,10 +1,9 @@
 import React from 'react';
+import { stageLabel, targetMinutes } from '../generation.js';
 import { Icon } from './Icon.jsx';
 import { ideas, providers, stages } from '../prototype.js';
 
-const lengths = Array.from({ length: 12 }, (_, index) => 5 * (index + 1));
-
-export function CreatePage({ prompt, setPrompt, minutes, setMinutes, provider, job, onCreate, onReset, onPlay }) {
+export function CreatePage({ prompt, setPrompt, provider, onProviderChange, job, submitting, error, onCreate, onReset, onRetry, onPlay }) {
   const promptField = React.useRef(null);
 
   function submit(event) {
@@ -20,25 +19,12 @@ export function CreatePage({ prompt, setPrompt, minutes, setMinutes, provider, j
   return (
     <>
       <header className="create-hero">
-        <div>
-          <h1>What are you<br /><span>curious about?</span></h1>
-          <p>Turn a topic or question into a nonfiction audiobook.</p>
-        </div>
-        <div className="hero-art" aria-hidden="true">
-          <span className="art-orbit" />
-          <span className="art-orbit art-orbit-inner" />
-          <span className="art-book art-book-back" />
-          <span className="art-book art-book-front">
-            <Icon name="book" size={45} />
-            <span className="art-book-lines" />
-          </span>
-          <span className="art-audio"><Icon name="wave" size={29} /></span>
-          <span className="art-sparkle"><Icon name="sparkle" size={29} /></span>
-        </div>
+        <h1>What are you<br /><span>curious about?</span></h1>
+        <p>Turn a topic or question into a nonfiction audiobook.</p>
       </header>
 
       {job ? (
-        <GenerationCard job={job} onReset={onReset} onPlay={onPlay} />
+        <GenerationCard job={job} onReset={onReset} onRetry={onRetry} onPlay={onPlay} />
       ) : (
         <>
           <form className="panel composer" onSubmit={submit}>
@@ -50,6 +36,7 @@ export function CreatePage({ prompt, setPrompt, minutes, setMinutes, provider, j
                 rows={4}
                 maxLength={1000}
                 required
+                disabled={submitting}
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
                 placeholder="What would you like to learn about?"
@@ -59,35 +46,33 @@ export function CreatePage({ prompt, setPrompt, minutes, setMinutes, provider, j
             </div>
             <div className="composer-tools">
               <div className="composer-options">
-                <div className="length-setting">
-                  <label htmlFor="length">Target length</label>
-                  <div className="select-control length-select">
-                    <Icon name="clock" size={16} />
-                    <select id="length" value={minutes} onChange={(event) => setMinutes(Number(event.target.value))}>
-                      {lengths.map((length) => <option key={length} value={length}>{length} min</option>)}
+                <div className="target-duration">
+                  <span>Target length</span>
+                  <strong>About {targetMinutes} min</strong>
+                </div>
+                <div className="provider-setting">
+                  <label htmlFor="narration">Narration</label>
+                  <div className="select-control">
+                    <Icon name="headphones" size={17} />
+                    <select id="narration" value={provider} disabled={submitting} onChange={(event) => onProviderChange(event.target.value)}>
+                      {Object.entries(providers).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                     </select>
                     <Icon name="chevron" size={15} />
                   </div>
                 </div>
-                <div className="provider-setting">
-                  <span>Narration</span>
-                  <a className="provider-link" href="#/settings" aria-label={`Change narration provider, currently ${providers[provider]}`}>
-                    <Icon name="headphones" size={17} />
-                    {providers[provider]}
-                  </a>
-                </div>
               </div>
-              <button className="button button-primary create-button" type="submit" disabled={!prompt.trim()}>
+              <button className="button button-primary create-button" type="submit" disabled={submitting || !prompt.trim()}>
                 <Icon name="sparkle" size={19} />
-                Create audiobook
+                {submitting ? 'Starting…' : 'Create audiobook'}
               </button>
             </div>
           </form>
+          {error && <p className="create-error" role="alert">{error}</p>}
 
           <section className="idea-list" aria-label="Example prompts">
             <span>Try an idea</span>
             {ideas.map((idea) => (
-              <button className="idea" key={idea.label} type="button" onClick={() => chooseIdea(idea)}>
+              <button className="idea" key={idea.label} type="button" disabled={submitting} onClick={() => chooseIdea(idea)}>
                 <Icon name={idea.icon} size={17} />{idea.label}
               </button>
             ))}
@@ -98,26 +83,37 @@ export function CreatePage({ prompt, setPrompt, minutes, setMinutes, provider, j
   );
 }
 
-function GenerationCard({ job, onReset, onPlay }) {
+function GenerationCard({ job, onReset, onRetry, onPlay }) {
   const isReady = job.status === 'ready';
+  const isFailed = job.status === 'failed';
+  const heading = isReady
+    ? (job.remote ? 'Your audiobook is ready' : 'Your audio preview is ready')
+    : (isFailed ? 'Audiobook generation failed' : 'Creating your audiobook');
   return (
     <section className="panel generation-card" aria-labelledby="generation-heading">
       <span className="generation-icon"><Icon name={isReady ? 'check' : 'wave'} size={28} /></span>
       <div className="generation-copy" aria-live="polite" aria-atomic="true">
-        <h2 id="generation-heading">{isReady ? 'Your audio preview is ready' : 'Creating your audiobook'}</h2>
+        <h2 id="generation-heading">{heading}</h2>
         <p className="generation-title">{job.title}</p>
         <p className="generation-detail">{job.minutes} min target <span aria-hidden="true">·</span> {providers[job.provider]}</p>
-        {!isReady && <p className="generation-stage">{stages[job.stage]}…</p>}
+        {isFailed && <p className="create-error">{job.error}</p>}
+        {!isReady && !isFailed && <p className="generation-stage">{stageLabel(job)}…</p>}
       </div>
-      {isReady ? (
+      {isReady && (
         <div className="generation-actions">
           <button className="button button-primary" type="button" onClick={() => onPlay(job)}>
-            <Icon name="play" size={17} /> Play preview
+            <Icon name="play" size={17} /> {job.remote ? 'Play audiobook' : 'Play preview'}
           </button>
           <button className="button button-secondary" type="button" onClick={onReset}>Create another</button>
         </div>
-      ) : (
-        <progress value={job.stage} max={stages.length} aria-label="Completed generation stages" />
+      )}
+      {isFailed && (
+        <div className="generation-actions">
+          <button className="button button-primary" type="button" onClick={() => onRetry(job)}>Use prompt again</button>
+        </div>
+      )}
+      {!isReady && !isFailed && (
+        <progress value={job.remote ? undefined : job.stage} max={stages.length} aria-label="Generation progress" />
       )}
     </section>
   );

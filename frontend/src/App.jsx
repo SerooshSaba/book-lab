@@ -4,6 +4,7 @@ import { CreatePage } from './components/CreatePage.jsx';
 import { Icon } from './components/Icon.jsx';
 import { BookList, LibraryPage } from './components/LibraryPage.jsx';
 import { SettingsPage } from './components/SettingsPage.jsx';
+import { getJobUpdate, startGeneration, targetMinutes } from './generation.js';
 import { advanceJobs, loadJobs, makeJob, providers, readPreference, savePreference } from './prototype.js';
 
 const pages = [
@@ -25,16 +26,18 @@ function initialProvider() {
 export function App() {
   const [page, setPage] = useState(currentPage);
   const [provider, setProvider] = useState(initialProvider);
-  const [apiKeys, setApiKeys] = useState({ openai: '', elevenlabs: '' });
   const [prompt, setPrompt] = useState('');
-  const [minutes, setMinutes] = useState(10);
   const [jobs, setJobs] = useState(loadJobs);
   const [activeJobId, setActiveJobId] = useState(() => jobs.find((job) => job.status === 'generating')?.id ?? null);
+  const [submitting, setSubmitting] = useState(false);
+  const [createError, setCreateError] = useState('');
   const [player, setPlayer] = useState(null);
   const main = useRef(null);
   const previousPage = useRef(page);
   const playOrigin = useRef(null);
   const generatingJob = jobs.find((job) => job.status === 'generating');
+  const remoteGeneratingId = jobs.find((job) => job.remote && job.status === 'generating')?.id;
+  const previewGenerating = jobs.some((job) => !job.remote && job.status === 'generating');
   const activeJob = jobs.find((job) => job.id === activeJobId) ?? generatingJob;
   const isGenerating = Boolean(generatingJob);
   const recentJobs = jobs.filter((job) => job.status === 'ready').slice(0, 2);
@@ -57,16 +60,50 @@ export function App() {
   useEffect(() => savePreference('library', jobs), [jobs]);
 
   useEffect(() => {
-    if (!isGenerating) return;
+    if (!previewGenerating) return;
     const timer = window.setInterval(() => setJobs(advanceJobs), 300);
     return () => window.clearInterval(timer);
-  }, [isGenerating]);
+  }, [previewGenerating]);
 
-  function createBook() {
-    if (isGenerating || !prompt.trim()) return;
-    const job = makeJob(prompt.trim(), minutes, provider);
-    setJobs((current) => [job, ...current]);
-    setActiveJobId(job.id);
+  useEffect(() => {
+    if (!remoteGeneratingId) return;
+    const controller = new AbortController();
+    let timer;
+
+    async function poll() {
+      let update;
+      try {
+        update = await getJobUpdate(remoteGeneratingId, controller.signal);
+      } catch {
+        update = { stage: 'reconnecting' };
+      }
+      if (controller.signal.aborted) return;
+      setJobs((current) => current.map((job) => job.id === remoteGeneratingId ? { ...job, ...update } : job));
+      if (!update.status) timer = window.setTimeout(poll, 1500);
+    }
+
+    poll();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [remoteGeneratingId]);
+
+  async function createBook() {
+    const topic = prompt.trim();
+    if (isGenerating || submitting || !topic) return;
+    setCreateError('');
+    setSubmitting(true);
+    try {
+      const jobId = await startGeneration(topic, provider);
+      const job = makeJob(topic, targetMinutes, provider, jobId);
+      setJobs((current) => [job, ...current]);
+      setActiveJobId(job.id);
+    } catch (error) {
+      setCreateError(error instanceof TypeError ? 'Couldn’t reach the backend. Make sure it is running.' : error.message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   function resetComposer() {
@@ -77,7 +114,8 @@ export function App() {
   function usePrompt(job) {
     setActiveJobId(null);
     setPrompt(job.prompt);
-    setMinutes(job.minutes);
+    setCreateError('');
+    if (job.remote) setProvider(job.provider);
     window.location.hash = '/create';
   }
 
@@ -89,10 +127,6 @@ export function App() {
   function closePlayer() {
     setPlayer(null);
     if (playOrigin.current?.isConnected) playOrigin.current.focus();
-  }
-
-  function updateKey(name, value) {
-    setApiKeys((current) => ({ ...current, [name]: value }));
   }
 
   return (
@@ -111,10 +145,6 @@ export function App() {
             </a>
           ))}
         </nav>
-        <div className="prototype-note" title="Generations use sample audio in this prototype.">
-          <Icon name="headphones" size={18} />
-          <div><strong>Local preview</strong><span> Sample audio</span></div>
-        </div>
       </aside>
 
       <main className={`main-content page-${page.id}`} id="main-content" tabIndex={-1} ref={main}>
@@ -124,12 +154,14 @@ export function App() {
               <CreatePage
                 prompt={prompt}
                 setPrompt={setPrompt}
-                minutes={minutes}
-                setMinutes={setMinutes}
                 provider={provider}
+                onProviderChange={(value) => { setProvider(value); setCreateError(''); }}
                 job={activeJob}
+                submitting={submitting}
+                error={createError}
                 onCreate={createBook}
                 onReset={resetComposer}
+                onRetry={usePrompt}
                 onPlay={play}
               />
               {recentJobs.length > 0 && (
@@ -145,7 +177,7 @@ export function App() {
           )}
           {page.id === 'library' && <LibraryPage jobs={jobs} onPlay={play} onRetry={usePrompt} />}
           {page.id === 'settings' && (
-            <SettingsPage provider={provider} onProviderChange={setProvider} apiKeys={apiKeys} onKeyChange={updateKey} />
+            <SettingsPage provider={provider} onProviderChange={setProvider} />
           )}
         </div>
       </main>

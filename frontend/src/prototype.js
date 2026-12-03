@@ -24,41 +24,7 @@ export const ideas = [
 export const stages = ['Planning your audiobook', 'Writing the script', 'Preparing the narration'];
 const stageDuration = 1800;
 
-const now = Date.now();
-const day = 24 * 60 * 60 * 1000;
-const samples = [
-  {
-    id: 'sample-trees',
-    title: 'The secret life of trees',
-    prompt: ideas[0].prompt,
-    icon: 'leaf',
-    minutes: 10,
-    createdAt: now - day,
-    status: 'ready',
-    audio: 'trees.mp3',
-    seconds: 17.06,
-  },
-  {
-    id: 'sample-jazz',
-    title: 'How jazz found its voice',
-    prompt: ideas[1].prompt,
-    icon: 'music',
-    minutes: 15,
-    createdAt: now - 3 * day,
-    status: 'ready',
-    audio: 'jazz.mp3',
-    seconds: 16.54,
-  },
-  {
-    id: 'sample-dreams',
-    title: 'Why we dream',
-    prompt: ideas[2].prompt,
-    icon: 'moon',
-    minutes: 20,
-    createdAt: now - 5 * day,
-    status: 'failed',
-  },
-];
+const exampleBookIds = new Set(['sample-trees', 'sample-jazz', 'sample-dreams']);
 
 export function readPreference(key, fallback) {
   try {
@@ -77,15 +43,16 @@ export function savePreference(key, value) {
 }
 
 export function loadJobs() {
-  const jobs = readPreference('library', samples);
-  return Array.isArray(jobs) ? advanceJobs(jobs) : samples;
+  const jobs = readPreference('library', []);
+  if (!Array.isArray(jobs)) return [];
+  return advanceJobs(jobs.filter((job) => !exampleBookIds.has(job.id)));
 }
 
 export function advanceJobs(jobs) {
   const currentTime = Date.now();
   let updated = false;
   const next = jobs.map((job) => {
-    if (job.status !== 'generating') return job;
+    if (job.remote || job.status !== 'generating') return job;
 
     const stage = Math.max(0, Math.floor((currentTime - job.createdAt) / stageDuration));
     if (stage === job.stage) return job;
@@ -96,21 +63,19 @@ export function advanceJobs(jobs) {
   return updated ? next : jobs;
 }
 
-export function makeJob(prompt, minutes, provider) {
+export function makeJob(prompt, minutes, provider, jobId) {
   const idea = ideas.find((item) => item.prompt === prompt);
   const topic = prompt.replace(/\s+/g, ' ').replace(/[.!?]+$/, '');
   const shortened = topic.length > 80 ? `${topic.slice(0, 77).trimEnd()}…` : topic;
   return {
-    id: crypto.randomUUID(),
+    id: jobId,
     title: idea?.label ?? (shortened || prompt),
     prompt,
     minutes,
     provider,
     createdAt: Date.now(),
     status: 'generating',
-    stage: 0,
-    icon: idea?.icon ?? 'book',
-    audio: 'preview.mp3',
-    seconds: 13.53,
+    remote: true,
+    stage: 'queued',
   };
 }

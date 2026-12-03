@@ -1,12 +1,8 @@
 import React from 'react';
 import { Icon } from './Icon.jsx';
-import { stages } from '../prototype.js';
+import { stageLabel } from '../generation.js';
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-
-export function Cover({ icon }) {
-  return <span className={`cover cover-${icon}`}><Icon name={icon} size={21} /></span>;
-}
 
 export function formatTime(seconds) {
   const elapsed = Math.floor(seconds || 0);
@@ -18,7 +14,6 @@ export function BookList({ jobs, onPlay, onRetry }) {
     <ul className="panel book-list">
       {jobs.map((job) => (
         <li className="book-row" key={job.id}>
-          <Cover icon={job.icon} />
           <div className="book-info">
             <strong>{job.title}</strong>
             <div className="book-meta">
@@ -29,13 +24,13 @@ export function BookList({ jobs, onPlay, onRetry }) {
           <div className="book-actions">
             {job.status === 'ready' && (
               <>
-                <span className="book-status status-ready">{formatTime(job.seconds)} sample</span>
+                <span className="book-status status-ready">{job.remote ? 'Ready' : `${formatTime(job.seconds)} sample`}</span>
                 <button className="icon-button book-play" type="button" onClick={() => onPlay(job)} aria-label={`Play ${job.title}`}>
                   <Icon name="play" size={18} />
                 </button>
               </>
             )}
-            {job.status === 'generating' && <span className="book-status status-generating">{stages[job.stage]}…</span>}
+            {job.status === 'generating' && <span className="book-status status-generating">{stageLabel(job)}…</span>}
             {job.status === 'failed' && (
               <>
                 <span className="book-status status-failed">Failed</span>

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon.jsx';
-import { Cover, formatTime } from './LibraryPage.jsx';
+import { formatTime } from './LibraryPage.jsx';
 
 const speeds = [0.75, 1, 1.25, 1.5, 2];
 
@@ -11,10 +11,36 @@ export function AudioPlayer({ book, requestId, onClose }) {
   const [duration, setDuration] = useState(0);
   const [rate, setRate] = useState(1);
   const [failed, setFailed] = useState(false);
+  const [remoteAudio, setRemoteAudio] = useState(null);
+  const source = book.remote ? remoteAudio : `${import.meta.env.BASE_URL}audio/${book.audio}`;
 
   useEffect(() => {
-    audio.current.play().catch(() => {});
-  }, [requestId]);
+    if (!book.audioUrl) return;
+    const controller = new AbortController();
+    let objectUrl;
+    async function loadAudio() {
+      try {
+        const response = await fetch(book.audioUrl, { signal: controller.signal });
+        if (!response.ok) throw new Error('Audio is unavailable.');
+        const file = await response.blob();
+        if (controller.signal.aborted) return;
+        // A blob URL supports seeking even when the backend sends the whole MP3 at once.
+        objectUrl = URL.createObjectURL(file);
+        setRemoteAudio(objectUrl);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    }
+    loadAudio();
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [book.audioUrl]);
+
+  useEffect(() => {
+    if (source) audio.current.play().catch(() => {});
+  }, [requestId, source]);
 
   function toggle() {
     if (audio.current.paused) {
@@ -40,7 +66,7 @@ export function AudioPlayer({ book, requestId, onClose }) {
     <section className="audio-player" aria-label="Audiobook player">
       <audio
         ref={audio}
-        src={`${import.meta.env.BASE_URL}audio/${book.audio}`}
+        src={source ?? undefined}
         onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
         onTimeUpdate={(event) => setElapsed(event.currentTarget.currentTime)}
         onPlay={() => { setPlaying(true); setFailed(false); }}
@@ -49,12 +75,11 @@ export function AudioPlayer({ book, requestId, onClose }) {
         onError={() => setFailed(true)}
       />
       <div className="player-header">
-        <Cover icon={book.icon} />
         <div className="player-title">
           <strong>{book.title}</strong>
-          <span>Sample audio</span>
+          <span>{book.remote ? 'AI-generated narration' : 'Sample audio'}</span>
         </div>
-        <button className="icon-button player-toggle" type="button" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
+        <button className="icon-button player-toggle" type="button" onClick={toggle} disabled={!source} aria-label={playing ? 'Pause' : 'Play'}>
           <Icon name={playing ? 'pause' : 'play'} size={20} />
         </button>
         <button className="icon-button player-close" type="button" onClick={onClose} aria-label="Close player">
@@ -86,7 +111,7 @@ export function AudioPlayer({ book, requestId, onClose }) {
           </div>
         </div>
       </div>
-      {failed && <p className="player-error" role="alert">The sample could not play. Try pressing Play again.</p>}
+      {failed && <p className="player-error" role="alert">{source ? 'The audio could not play. Try pressing Play again.' : 'Couldn’t load the audiobook. Close the player and reopen it to retry.'}</p>}
     </section>
   );
 }
