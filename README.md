@@ -1,5 +1,7 @@
 # Book Lab
 
+Who woke people up before alarm clocks? Why do languages draw the line between blue and green in different places? Book Lab turns whatever you’re curious about into a nonfiction audiobook. Pick a length from 5 to 60 minutes, choose a voice from OpenAI or ElevenLabs, and get an MP3 you can take with you.
+
 ## How Book Lab writes an audiobook
 
 ### 1. Plan the book
@@ -38,11 +40,11 @@ Install the frontend and backend dependencies:
 cd frontend
 npm install
 
-cd ../Backend
+cd ../backend
 python -m pip install -r requirements.txt
 ```
 
-Run the backend from `Backend/`:
+Run the backend from `backend/`:
 
 ```sh
 python -m uvicorn app.main:app --reload --log-level info --access-log
