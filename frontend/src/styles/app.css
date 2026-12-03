@@ -246,6 +246,10 @@ button:disabled { cursor: not-allowed; }
 .status-failed { color: #8b3152; }
 .status-generating { max-width: 20ch; color: var(--color-accent); text-align: right; }
 .book-play { border-color: var(--color-border); color: var(--color-accent); }
+.book-delete { border-color: var(--color-border); color: var(--color-text-muted); }
+.book-delete:hover:not(:disabled) { border-color: #b45a70; color: #8b3152; }
+.book-delete:disabled { opacity: 0.5; }
+.book-delete-error { padding: 12px 17px; color: #8b3152; font-size: 0.875rem; }
 
 .page-heading { margin-bottom: 26px; }
 .page-heading h1 { font-size: clamp(2.5rem, 4.7vw, 3.75rem); font-weight: 750; }

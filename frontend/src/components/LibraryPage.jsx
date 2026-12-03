@@ -9,7 +9,7 @@ export function formatTime(seconds) {
   return `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
 }
 
-export function BookList({ jobs, onPlay, onRetry }) {
+export function BookList({ jobs, onPlay, onRetry, onDelete, deletingIds = [], deleteError = '' }) {
   return (
     <ul className="panel book-list">
       {jobs.map((job) => (
@@ -37,14 +37,27 @@ export function BookList({ jobs, onPlay, onRetry }) {
                 <button className="button button-secondary" type="button" onClick={() => onRetry(job)}>Use prompt</button>
               </>
             )}
+            {job.status !== 'generating' && onDelete && (
+              <button
+                className="icon-button book-delete"
+                type="button"
+                onClick={() => onDelete(job)}
+                disabled={deletingIds.includes(job.id)}
+                aria-label={`Delete ${job.title}`}
+                title="Delete audiobook"
+              >
+                <Icon name="trash" size={18} />
+              </button>
+            )}
           </div>
         </li>
       ))}
+      {deleteError && <li className="book-delete-error" role="alert">{deleteError}</li>}
     </ul>
   );
 }
 
-export function LibraryPage({ jobs, onPlay, onRetry }) {
+export function LibraryPage({ jobs, onPlay, onRetry, onDelete, deletingIds, deleteError }) {
   return (
     <>
       <header className="page-heading">
@@ -52,7 +65,7 @@ export function LibraryPage({ jobs, onPlay, onRetry }) {
         <p>Find your generations and pick up a listen.</p>
       </header>
       {jobs.length > 0 ? (
-        <BookList jobs={jobs} onPlay={onPlay} onRetry={onRetry} />
+        <BookList jobs={jobs} onPlay={onPlay} onRetry={onRetry} onDelete={onDelete} deletingIds={deletingIds} deleteError={deleteError} />
       ) : (
         <section className="panel empty-library">
           <h2>Your library is empty</h2>

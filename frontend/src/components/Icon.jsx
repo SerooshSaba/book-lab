@@ -2,6 +2,7 @@ import React from 'react';
 
 const paths = {
   book: 'M12 7v14m0-14C9 4 5 4 2 5v14c3-1 7-1 10 2 3-3 7-3 10-2V5c-3-1-7-1-10 2Z',
+  trash: 'M3 6h18m-2 0-.9 14H5.9L5 6m4 0V4h6v2m-5 4v6m4-6v6',
   create: 'm4 16 12-12 4 4L8 20l-5 1 1-5Zm10-10 4 4',
   library: 'M4 4h4v16H4zM8 4h4v16H8zM12 6l4-1 4 14-4 1z',
   settings: 'M4 6h7m4 0h5M4 12h2m4 0h10M4 18h10m4 0h2M11 3v6M6 9v6m8 0v6',

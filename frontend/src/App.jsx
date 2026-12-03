@@ -4,7 +4,7 @@ import { CreatePage } from './components/CreatePage.jsx';
 import { Icon } from './components/Icon.jsx';
 import { BookList, LibraryPage } from './components/LibraryPage.jsx';
 import { SettingsPage } from './components/SettingsPage.jsx';
-import { getJobUpdate, getWritingModels, startGeneration, targetMinutes } from './generation.js';
+import { deleteGeneration, getJobUpdate, getWritingModels, startGeneration, targetMinutes } from './generation.js';
 import { advanceJobs, loadJobs, makeJob, providers, readPreference, savePreference } from './prototype.js';
 
 const pages = [
@@ -35,6 +35,8 @@ export function App() {
   const [submitting, setSubmitting] = useState(false);
   const [createError, setCreateError] = useState('');
   const [player, setPlayer] = useState(null);
+  const [deletingIds, setDeletingIds] = useState([]);
+  const [deleteError, setDeleteError] = useState('');
   const main = useRef(null);
   const previousPage = useRef(page);
   const playOrigin = useRef(null);
@@ -146,6 +148,22 @@ export function App() {
     if (playOrigin.current?.isConnected) playOrigin.current.focus();
   }
 
+  async function deleteBook(book) {
+    if (book.status === 'generating' || deletingIds.includes(book.id)) return;
+    if (!window.confirm(`Delete “${book.title}” from your library?`)) return;
+    setDeleteError('');
+    setDeletingIds((current) => [...current, book.id]);
+    try {
+      if (book.remote) await deleteGeneration(book.id);
+      if (player?.book.id === book.id) closePlayer();
+      setJobs((current) => current.filter((job) => job.id !== book.id));
+    } catch (error) {
+      setDeleteError(error instanceof TypeError ? 'Couldn’t reach the backend. Make sure it is running.' : error.message);
+    } finally {
+      setDeletingIds((current) => current.filter((id) => id !== book.id));
+    }
+  }
+
   return (
     <div className={`workspace${player ? ' has-player' : ''}`}>
       <a className="skip-link" href="#main-content" onClick={(event) => { event.preventDefault(); main.current.focus(); }}>Skip to content</a>
@@ -191,12 +209,12 @@ export function App() {
                     <h2 id="recent-heading">Recent audiobooks</h2>
                     <a href="#/library">View library</a>
                   </div>
-                  <BookList jobs={recentJobs} onPlay={play} onRetry={usePrompt} />
+                  <BookList jobs={recentJobs} onPlay={play} onRetry={usePrompt} onDelete={deleteBook} deletingIds={deletingIds} deleteError={deleteError} />
                 </section>
               )}
             </>
           )}
-          {page.id === 'library' && <LibraryPage jobs={jobs} onPlay={play} onRetry={usePrompt} />}
+          {page.id === 'library' && <LibraryPage jobs={jobs} onPlay={play} onRetry={usePrompt} onDelete={deleteBook} deletingIds={deletingIds} deleteError={deleteError} />}
           {page.id === 'settings' && (
             <SettingsPage provider={provider} onProviderChange={setProvider} />
           )}

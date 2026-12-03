@@ -52,3 +52,11 @@ export async function getJobUpdate(id, signal) {
   }
   return update;
 }
+
+export async function deleteGeneration(id) {
+  const response = await fetch(`/generate/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(typeof body?.detail === 'string' ? body.detail : 'Couldn’t delete this audiobook.');
+  }
+}
