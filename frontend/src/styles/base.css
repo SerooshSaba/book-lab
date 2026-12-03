@@ -1,0 +1,64 @@
+@import './tokens.css';
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('../assets/fonts/bricolage-grotesque.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Roboto;
+  src: url('../assets/fonts/roboto.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  accent-color: var(--color-accent);
+}
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font: var(--font-weight-body) var(--font-size-body) / var(--line-height-body) var(--font-body);
+}
+
+main {
+  padding: var(--space-layout) var(--page-padding);
+}
+
+:where(h1, h2, h3) {
+  margin: 0;
+  font-family: var(--font-display);
+  line-height: var(--line-height-heading);
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--font-size-heading-1);
+  font-weight: var(--font-weight-heading);
+  letter-spacing: var(--letter-spacing-heading-1);
+}
+
+h2 {
+  font-size: var(--font-size-heading-2);
+  font-weight: var(--font-weight-subheading);
+  letter-spacing: var(--letter-spacing-heading-2);
+}
+
+h3 {
+  font-size: var(--font-size-heading-3);
+  font-weight: var(--font-weight-subheading);
+}
+
+:where(button, input, select, textarea) {
+  font: inherit;
+}
+
+:where(button, a, input, textarea, select):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
