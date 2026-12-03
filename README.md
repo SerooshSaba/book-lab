@@ -1,12 +1,12 @@
-# Book Lab
+# BookLab
 
-Who woke people up before alarm clocks? Why do languages draw the line between blue and green in different places? Book Lab turns whatever you’re curious about into a nonfiction audiobook. Pick a length from 5 to 60 minutes, choose a voice from OpenAI or ElevenLabs, and get an MP3 you can take with you.
+Who woke people up before alarm clocks? Why do languages draw the line between blue and green in different places? Book Lab turns whatever you’re curious about into a nonfiction audiobook. Pick a length from 5 to 60 minutes, choose a narrator, and get an MP3 you can take with you.
 
 ## How Book Lab writes an audiobook
 
 ### 1. Plan the book
 
-OpenAI generates the book concept, then uses it to outline chapters and sections. Each section gets a synopsis and a share of the script’s word budget.
+An AI agent develops the book concept and uses it to outline chapters and sections. Each section gets a synopsis and a share of the script’s word budget.
 
 ```mermaid
 flowchart LR
@@ -19,7 +19,7 @@ flowchart LR
 
 ### 2. Write the script
 
-OpenAI writes one section at a time in outline order. Each section’s word target is its share of the total script length, budgeted at about 150 words per minute.
+The AI agent writes one section at a time in outline order. Each section’s word target is its share of the total script length, budgeted at about 150 words per minute.
 
 ```mermaid
 flowchart TD

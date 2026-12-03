@@ -1,6 +1,6 @@
 .DS_Store
 *.pyc
-/Backend/.idea
+/backend/.idea
 /.agents/skills/frontend-design/
 /.env
 /data/credentials/
