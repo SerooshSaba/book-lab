@@ -12,7 +12,7 @@ from Services.ContentGeneration.SpeechService import ElevenLabsNarrator, build_s
 from Services.CredentialStore import Provider, get_api_key
 from Services.GenerationService import validate_prompt
 from Services.LocalJobStore import save_audio, update_job
-from Utils.Networking.ModelClient import ModelClient, OpenAIContentError
+from Utils.Networking.ModelClient import DEFAULT_WRITING_MODEL, ModelClient, OpenAIContentError
 from Utils.Tracking.TokenTracker import UsageTracker
 
 
@@ -24,18 +24,20 @@ logger = logging.getLogger(__name__)
 async def generate_background_job(
     job_id: str, prompt: str, provider: Provider = Provider.ELEVENLABS,
     openai_key: str | None = None, elevenlabs_key: str | None = None,
+    *, writing_model: str = DEFAULT_WRITING_MODEL,
 ):
     stage = "validating"
     try:
         update_job(job_id, status="running", stage=stage)
         async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=10.0)) as client:
             openai_key = openai_key or get_api_key(Provider.OPENAI)
-            model = ModelClient(client, openai_key)
-            error, input_tokens, output_tokens = await validate_prompt(prompt, model)
+            screening_model = ModelClient(client, openai_key)
+            error, input_tokens, output_tokens = await validate_prompt(prompt, screening_model)
             if error:
                 update_job(job_id, status="failed", error=error)
                 return
             tracker = UsageTracker(input_tokens, output_tokens)
+            model = ModelClient(client, openai_key, model=writing_model)
 
             stage = "concept"
             update_job(job_id, stage=stage)

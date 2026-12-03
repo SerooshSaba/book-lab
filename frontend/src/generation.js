@@ -17,11 +17,17 @@ export function stageLabel(job) {
   return (job.remote ? serverStages[job.stage] : stages[job.stage]) ?? 'Creating your audiobook';
 }
 
-export async function startGeneration(prompt, provider) {
+export async function getWritingModels(signal) {
+  const response = await fetch('/generate/models', { signal, cache: 'no-store' });
+  if (!response.ok) throw new Error('Writing models are unavailable.');
+  return response.json();
+}
+
+export async function startGeneration(prompt, provider, writingModel) {
   const response = await fetch('/generate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt, provider }),
+    body: JSON.stringify({ prompt, provider, writing_model: writingModel || undefined }),
   });
   const body = await response.json().catch(() => null);
   if (!response.ok || !body?.job_id) {
@@ -36,6 +42,7 @@ export async function getJobUpdate(id, signal) {
   if (!response.ok) throw new Error('Generation status is unavailable.');
   const job = await response.json();
   const update = { stage: job.stage };
+  if (job.writing_model) update.writingModel = job.writing_model;
   if (job.metadata?.title) update.title = job.metadata.title;
   if (job.status === 'completed' && job.audio_url) {
     return { ...update, status: 'ready', audioUrl: job.audio_url };

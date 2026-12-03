@@ -4,6 +4,9 @@ import random
 
 import httpx
 
+DEFAULT_WRITING_MODEL = "gpt-5.4-mini"
+WRITING_MODELS = (DEFAULT_WRITING_MODEL, "gpt-6-luna", "gpt-6.2-sol")
+
 
 class OpenAIContentError(Exception):
     pass
@@ -19,13 +22,14 @@ def object_schema(**properties) -> dict:
 
 
 class ModelClient:
-    def __init__(self, client: httpx.AsyncClient, api_key: str):
+    def __init__(self, client: httpx.AsyncClient, api_key: str, *, model: str = DEFAULT_WRITING_MODEL):
         self.client = client
         self.api_key = api_key
+        self.model = model
 
     async def request(self, system: str, prompt: str, *, name: str, schema: dict) -> tuple[dict, int, int]:
         payload = {
-            "model": "gpt-5.4-mini",
+            "model": self.model,
             "instructions": system,
             "input": prompt,
             "store": False,

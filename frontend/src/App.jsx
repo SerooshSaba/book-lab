@@ -4,7 +4,7 @@ import { CreatePage } from './components/CreatePage.jsx';
 import { Icon } from './components/Icon.jsx';
 import { BookList, LibraryPage } from './components/LibraryPage.jsx';
 import { SettingsPage } from './components/SettingsPage.jsx';
-import { getJobUpdate, startGeneration, targetMinutes } from './generation.js';
+import { getJobUpdate, getWritingModels, startGeneration, targetMinutes } from './generation.js';
 import { advanceJobs, loadJobs, makeJob, providers, readPreference, savePreference } from './prototype.js';
 
 const pages = [
@@ -26,6 +26,9 @@ function initialProvider() {
 export function App() {
   const [page, setPage] = useState(currentPage);
   const [provider, setProvider] = useState(initialProvider);
+  const [preferredModel, setPreferredModel] = useState(() => readPreference('writingModel', ''));
+  const [modelCatalog, setModelCatalog] = useState(null);
+  const [modelsLoading, setModelsLoading] = useState(true);
   const [prompt, setPrompt] = useState('');
   const [jobs, setJobs] = useState(loadJobs);
   const [activeJobId, setActiveJobId] = useState(() => jobs.find((job) => job.status === 'generating')?.id ?? null);
@@ -41,6 +44,7 @@ export function App() {
   const activeJob = jobs.find((job) => job.id === activeJobId) ?? generatingJob;
   const isGenerating = Boolean(generatingJob);
   const recentJobs = jobs.filter((job) => job.status === 'ready').slice(0, 2);
+  const writingModel = modelCatalog?.models.includes(preferredModel) ? preferredModel : modelCatalog?.default ?? '';
 
   useEffect(() => {
     const onHashChange = () => setPage(currentPage());
@@ -57,7 +61,17 @@ export function App() {
   }, [page]);
 
   useEffect(() => savePreference('provider', provider), [provider]);
+  useEffect(() => savePreference('writingModel', preferredModel), [preferredModel]);
   useEffect(() => savePreference('library', jobs), [jobs]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getWritingModels(controller.signal)
+      .then(setModelCatalog)
+      .catch(() => {})
+      .finally(() => { if (!controller.signal.aborted) setModelsLoading(false); });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (!previewGenerating) return;
@@ -91,12 +105,12 @@ export function App() {
 
   async function createBook() {
     const topic = prompt.trim();
-    if (isGenerating || submitting || !topic) return;
+    if (isGenerating || submitting || modelsLoading || !topic) return;
     setCreateError('');
     setSubmitting(true);
     try {
-      const jobId = await startGeneration(topic, provider);
-      const job = makeJob(topic, targetMinutes, provider, jobId);
+      const jobId = await startGeneration(topic, provider, writingModel);
+      const job = makeJob(topic, targetMinutes, provider, jobId, writingModel);
       setJobs((current) => [job, ...current]);
       setActiveJobId(job.id);
     } catch (error) {
@@ -115,7 +129,10 @@ export function App() {
     setActiveJobId(null);
     setPrompt(job.prompt);
     setCreateError('');
-    if (job.remote) setProvider(job.provider);
+    if (job.remote) {
+      setProvider(job.provider);
+      setPreferredModel(job.writingModel ?? '');
+    }
     window.location.hash = '/create';
   }
 
@@ -156,6 +173,10 @@ export function App() {
                 setPrompt={setPrompt}
                 provider={provider}
                 onProviderChange={(value) => { setProvider(value); setCreateError(''); }}
+                writingModel={writingModel}
+                writingModels={modelCatalog?.models}
+                modelsLoading={modelsLoading}
+                onWritingModelChange={(value) => { setPreferredModel(value); setCreateError(''); }}
                 job={activeJob}
                 submitting={submitting}
                 error={createError}

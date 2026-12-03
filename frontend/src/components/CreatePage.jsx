@@ -3,7 +3,10 @@ import { stageLabel, targetMinutes } from '../generation.js';
 import { Icon } from './Icon.jsx';
 import { ideas, providers, stages } from '../prototype.js';
 
-export function CreatePage({ prompt, setPrompt, provider, onProviderChange, job, submitting, error, onCreate, onReset, onRetry, onPlay }) {
+export function CreatePage({
+  prompt, setPrompt, provider, onProviderChange, writingModel, writingModels, modelsLoading,
+  onWritingModelChange, job, submitting, error, onCreate, onReset, onRetry, onPlay,
+}) {
   const promptField = React.useRef(null);
 
   function submit(event) {
@@ -51,6 +54,23 @@ export function CreatePage({ prompt, setPrompt, provider, onProviderChange, job,
                   <strong>About {targetMinutes} min</strong>
                 </div>
                 <div className="provider-setting">
+                  <label htmlFor="writing-model">Writing model</label>
+                  <div className="select-control">
+                    <Icon name="sparkle" size={17} />
+                    <select
+                      id="writing-model"
+                      value={writingModel}
+                      disabled={submitting || !writingModels}
+                      onChange={(event) => onWritingModelChange(event.target.value)}
+                    >
+                      {writingModels
+                        ? writingModels.map((model) => <option key={model} value={model}>{model}</option>)
+                        : <option value="">{modelsLoading ? 'Loading models…' : 'Backend default'}</option>}
+                    </select>
+                    <Icon name="chevron" size={15} />
+                  </div>
+                </div>
+                <div className="provider-setting">
                   <label htmlFor="narration">Narration</label>
                   <div className="select-control">
                     <Icon name="headphones" size={17} />
@@ -61,7 +81,7 @@ export function CreatePage({ prompt, setPrompt, provider, onProviderChange, job,
                   </div>
                 </div>
               </div>
-              <button className="button button-primary create-button" type="submit" disabled={submitting || !prompt.trim()}>
+              <button className="button button-primary create-button" type="submit" disabled={submitting || modelsLoading || !prompt.trim()}>
                 <Icon name="sparkle" size={19} />
                 {submitting ? 'Starting…' : 'Create audiobook'}
               </button>
@@ -95,7 +115,10 @@ function GenerationCard({ job, onReset, onRetry, onPlay }) {
       <div className="generation-copy" aria-live="polite" aria-atomic="true">
         <h2 id="generation-heading">{heading}</h2>
         <p className="generation-title">{job.title}</p>
-        <p className="generation-detail">{job.minutes} min target <span aria-hidden="true">·</span> {providers[job.provider]}</p>
+        <p className="generation-detail">
+          {job.minutes} min target <span aria-hidden="true">·</span> {providers[job.provider]}
+          {job.writingModel && <> <span aria-hidden="true">·</span> {job.writingModel}</>}
+        </p>
         {isFailed && <p className="create-error">{job.error}</p>}
         {!isReady && !isFailed && <p className="generation-stage">{stageLabel(job)}…</p>}
       </div>

@@ -6,6 +6,7 @@ from Processes.GenerateProcess import generate_background_job
 from Routes.ApiKeys import require_local_request
 from Services.CredentialStore import Provider, get_api_key
 from Services.LocalJobStore import audio_path, get_job, update_job
+from Utils.Networking.ModelClient import DEFAULT_WRITING_MODEL, WRITING_MODELS
 
 router = APIRouter()
 
@@ -16,12 +17,16 @@ async def generate(
     response: Response,
     prompt: Annotated[str, Body(embed=True, min_length=1, max_length=1000)],
     provider: Annotated[Provider, Body()] = Provider.ELEVENLABS,
+    writing_model: Annotated[str, Body()] = DEFAULT_WRITING_MODEL,
 ):
     prompt = prompt.strip()
     if not prompt:
         raise HTTPException(status_code=422, detail="Enter a prompt to generate an audiobook.")
 
     require_local_request(request, response)
+    if writing_model not in WRITING_MODELS:
+        raise HTTPException(status_code=422, detail="Choose a supported writing model.")
+
     openai_key = get_api_key(Provider.OPENAI)
     if not openai_key:
         raise HTTPException(status_code=503, detail="Save an OpenAI API key in Settings to generate the script.")
@@ -33,9 +38,17 @@ async def generate(
             raise HTTPException(status_code=503, detail="Save an ElevenLabs API key in Settings or choose OpenAI TTS.")
 
     job_id = str(uuid4())
-    update_job(job_id, status="queued", stage="queued", provider=provider.value)
-    background_tasks.add_task(generate_background_job, job_id, prompt, provider, openai_key, elevenlabs_key)
+    update_job(job_id, status="queued", stage="queued", provider=provider.value, writing_model=writing_model)
+    background_tasks.add_task(
+        generate_background_job, job_id, prompt, provider, openai_key, elevenlabs_key,
+        writing_model=writing_model,
+    )
     return {"job_id": job_id}
+
+
+@router.get("/models")
+def get_writing_models():
+    return {"default": DEFAULT_WRITING_MODEL, "models": WRITING_MODELS}
 
 
 @router.get("/task")
