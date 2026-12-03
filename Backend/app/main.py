@@ -6,7 +6,6 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 
 if __name__ == "__main__":
-    # Direct script execution puts Backend/app on the import path.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from Routes import Generate
