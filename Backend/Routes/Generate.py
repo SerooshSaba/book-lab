@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse
 from Processes.GenerateProcess import generate_background_job
 from Routes.ApiKeys import require_local_request
 from Services.CredentialStore import Provider, get_api_key
-from Services.LocalJobStore import audio_path, get_job, update_job
+from Services.LocalJobStore import audio_path, delete_job, get_job, update_job
 from Utils.Networking.ModelClient import DEFAULT_WRITING_MODEL, WRITING_MODELS
 
 router = APIRouter()
@@ -66,3 +66,15 @@ def get_audio(job_id: UUID):
     if job is None or job["status"] != "completed" or not path.is_file():
         raise HTTPException(status_code=404, detail="Audiobook audio not found.")
     return FileResponse(path, media_type="audio/mpeg")
+
+
+@router.delete("/{job_id}")
+def remove_generation(job_id: UUID, request: Request, response: Response):
+    require_local_request(request, response)
+    try:
+        deleted = delete_job(str(job_id))
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Generation job not found.")
+    return {"job_id": str(job_id), "deleted": True}

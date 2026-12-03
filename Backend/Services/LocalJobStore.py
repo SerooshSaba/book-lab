@@ -37,6 +37,22 @@ def get_job(job_id: str):
     return _read_jobs().get(job_id)
 
 
+def delete_job(job_id: str):
+    """Delete a finished job and its audio, returning whether it existed."""
+    with _jobs_lock:
+        jobs = _read_jobs()
+        job = jobs.get(job_id)
+        if job is None:
+            return False
+        if job.get("status") in {"queued", "running"}:
+            raise ValueError("A generation in progress cannot be deleted.")
+
+        jobs.pop(job_id)
+        _write_jobs(jobs)
+        audio_path(job_id).unlink(missing_ok=True)
+        return True
+
+
 def update_job(job_id: str, **fields):
     with _jobs_lock:
         jobs = _read_jobs()
